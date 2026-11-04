@@ -51,8 +51,27 @@ key.properties
 **/key.properties
 *.keystore
 *.jks
+*.p12
+*.pfx
 *.apk
 *.aab
+
+# Secrets dan service account
+.env
+.env.*
+*service-account*.json
+*service_account*.json
+*credentials*.json
+*private-key*
+*private_key*
+id_rsa*
+
+# Logs/temp/cache OS
+*.bak
+logs/
+tmp/
+temp/
+.cache/
 
 # Widget Preview related
 .widget_preview/
