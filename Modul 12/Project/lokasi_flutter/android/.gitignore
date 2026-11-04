@@ -1,8 +1,11 @@
-gradle-wrapper.jar
+# Include wrapper tooling for reproducible builds
+!gradle/wrapper/gradle-wrapper.jar
+!gradlew
+!gradlew.bat
 /.gradle
 /captures/
-/gradlew
-/gradlew.bat
+!/gradlew
+!/gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/
