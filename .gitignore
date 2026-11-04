@@ -1,43 +1,58 @@
-# Flutter/Dart
-.dart_tool/
-.packages
-.pub/
-build/
-coverage/
-**/doc/api/
-
-# IDE
-.idea/
-*.iml
-.vscode/
-
-# Android/Gradle dan konfigurasi lokal
-.gradle/
-**/local.properties
-*.jks
-*.keystore
-*.p12
-*.pfx
-key.properties
-
-# Secrets dan service account
-.env
-.env.*
-*service-account*.json
-*service_account*.json
-*credentials*.json
-*private-key*
-*private_key*
-id_rsa*
-
-# Logs/temp/cache OS
+# Miscellaneous
+*.class
 *.log
-*.tmp
-*.bak
+*.pyc
 *.swp
-logs/
-tmp/
-temp/
-.cache/
 .DS_Store
 Thumbs.db
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# Visual Studio Code
+.vscode/
+
+# Flutter / Dart / Pub
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+**/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio / Gradle artifacts
+/android/app/debug
+/android/app/profile
+/android/app/release
+.gradle/
+**/android/.gradle/
+local.properties
+**/local.properties
+key.properties
+**/key.properties
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# Widget Preview related
+.widget_preview/
