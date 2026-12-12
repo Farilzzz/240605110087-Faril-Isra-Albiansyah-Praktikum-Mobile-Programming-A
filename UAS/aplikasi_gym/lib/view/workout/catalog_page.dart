@@ -114,6 +114,27 @@ class _CatalogPageState extends State<CatalogPage> {
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           centerTitle: true,
+          actions: [
+            if (!widget.favoritesOnly)
+              IconButton(
+                tooltip: store.syncing
+                    ? 'Memuat ulang latihan...'
+                    : 'Refresh latihan',
+                onPressed: store.syncing
+                    ? null
+                    : () => store.sync(refresh: true),
+                icon: store.syncing
+                    ? SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      )
+                    : const Icon(Icons.refresh),
+              ),
+          ],
         ),
         body: Column(
           children: [

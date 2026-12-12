@@ -87,13 +87,20 @@ class CatalogStore extends ChangeNotifier {
     }
   }
 
-  Future<void> sync() async {
+  Future<void> sync({bool refresh = false}) async {
     if (syncing) return;
     syncing = true;
     error = '';
     notifyListeners();
     try {
       await initialize();
+      if (refresh) {
+        // Re-fetch from the first page, retaining cached data if offline.
+        // Favorite snapshots and account ownership are unaffected.
+        _cursor = null;
+        _cursors.clear();
+        complete = false;
+      }
       while (!complete) {
         ExerciseApiResponse? page;
         for (var attempt = 0; attempt < 3; attempt++) {
