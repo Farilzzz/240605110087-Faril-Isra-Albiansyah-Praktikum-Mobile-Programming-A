@@ -23,6 +23,8 @@ class _CatalogPageState extends State<CatalogPage> {
   final search = TextEditingController();
   Timer? debounce;
   String query = '', body = 'all';
+  bool _refreshing = false;
+  int _imageGeneration = 0;
 
   @override
   void initState() {
@@ -39,6 +41,32 @@ class _CatalogPageState extends State<CatalogPage> {
       store.initialize().catchError((Object _) {});
     } else {
       store.sync();
+    }
+  }
+
+  Future<void> _refreshPage() async {
+    if (_refreshing) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _refreshing = true);
+    try {
+      await store.refreshVisible(bodyPart: body, name: search.text.trim());
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Gagal memuat ulang. Periksa internet lalu coba lagi.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _refreshing = false;
+          _imageGeneration++;
+        });
+      }
     }
   }
 
@@ -117,13 +145,11 @@ class _CatalogPageState extends State<CatalogPage> {
           actions: [
             if (!widget.favoritesOnly)
               IconButton(
-                tooltip: store.syncing
+                tooltip: _refreshing
                     ? 'Memuat ulang latihan...'
                     : 'Refresh latihan',
-                onPressed: store.syncing
-                    ? null
-                    : () => store.sync(refresh: true),
-                icon: store.syncing
+                onPressed: _refreshing ? null : _refreshPage,
+                icon: _refreshing
                     ? SizedBox(
                         width: 22,
                         height: 22,
@@ -267,6 +293,7 @@ class _CatalogPageState extends State<CatalogPage> {
                         return ListTile(
                           key: ValueKey(e.exerciseId),
                           leading: ExerciseGifWidget(
+                            key: ValueKey('${e.exerciseId}:$_imageGeneration'),
                             gifUrl: e.gifUrl,
                             fallbackMuscle: e.primaryTarget,
                             width: 60,

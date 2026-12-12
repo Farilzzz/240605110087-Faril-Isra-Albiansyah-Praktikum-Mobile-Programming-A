@@ -87,43 +87,16 @@ class CatalogStore extends ChangeNotifier {
     }
   }
 
-  Future<void> sync({bool refresh = false}) async {
+  Future<void> sync() async {
     if (syncing) return;
     syncing = true;
     error = '';
     notifyListeners();
     try {
       await initialize();
-      if (refresh) {
-        // Re-fetch from the first page, retaining cached data if offline.
-        // Favorite snapshots and account ownership are unaffected.
-        _cursor = null;
-        _cursors.clear();
-        complete = false;
-      }
-      while (!complete) {
-        ExerciseApiResponse? page;
-        for (var attempt = 0; attempt < 3; attempt++) {
-          try {
-            page = await _api.fetchExercisesPage(limit: 25, cursor: _cursor);
-            break;
-          } on ExerciseApiException catch (e) {
-            if (attempt == 2 ||
-                (e.statusCode != null &&
-                    e.statusCode != 429 &&
-                    e.statusCode! < 500)) {
-              rethrow;
-            }
-            await Future<void>.delayed(
-              Duration(
-                seconds: e.statusCode == 429
-                    ? 15 * (attempt + 1)
-                    : 2 * (attempt + 1),
-              ),
-            );
-          }
-        }
-        final p = page!;
+      // Load one page per action, never download the whole catalog in a loop.
+      if (!complete) {
+        final p = await _api.fetchExercisesPage(limit: 25, cursor: _cursor);
         // Only the server's explicit terminal metadata marks a complete catalog.
         if (p.exercises.any((e) => e.exerciseId.isEmpty)) {
           throw const ExerciseApiException(
@@ -170,9 +143,6 @@ class CatalogStore extends ChangeNotifier {
             'Cursor pagination berulang/tidak valid. Data parsial disimpan; coba Retry.',
           );
         }
-        if (!complete) {
-          await Future<void>.delayed(const Duration(milliseconds: 450));
-        }
       }
     } catch (e) {
       error =
@@ -180,6 +150,41 @@ class CatalogStore extends ChangeNotifier {
     } finally {
       syncing = false;
       notifyListeners();
+    }
+  }
+
+  /// A single fresh request for the visible filter, independent of background
+  /// pagination/loading state. Keep existing cache and favorites on failure.
+  Future<void> refreshVisible({
+    required String bodyPart,
+    required String name,
+  }) async {
+    final api = ApiService(timeout: const Duration(seconds: 10));
+    try {
+      final page = await api.fetchExercisesPage(
+        limit: 25,
+        bodyPart: bodyPart,
+        name: name,
+      );
+      if (page.exercises.any((e) => e.exerciseId.isEmpty)) {
+        throw const ExerciseApiException('Respons latihan tidak memiliki ID.');
+      }
+      final db = await LocalDatabase.instance.database;
+      await db.transaction((txn) async {
+        for (final e in page.exercises) {
+          await txn.insert('exercise_catalog', {
+            'id': e.exerciseId,
+            'snapshot': jsonEncode(e.toMap()),
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+      });
+      for (final e in page.exercises) {
+        items[e.exerciseId] = e;
+      }
+      error = '';
+      notifyListeners();
+    } finally {
+      api.close();
     }
   }
 
